@@ -14,15 +14,14 @@ export default function ScenarioPicker({ scenarios, activePresetId, onSelect }: 
   return (
     <div>
       <h3 className="text-sm font-semibold text-text-primary">Scenario presets</h3>
-      <div role="radiogroup" aria-label="Scenario presets" className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div aria-label="Scenario presets" className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {scenarios.map((scenario) => {
           const isActive = scenario.id === activePresetId;
           return (
             <button
               key={scenario.id}
               type="button"
-              role="radio"
-              aria-checked={isActive}
+              aria-pressed={isActive}
               onClick={() => onSelect(scenario)}
               className={`rounded-md border px-3 py-2 text-left text-sm transition-colors ${
                 isActive
@@ -36,8 +35,7 @@ export default function ScenarioPicker({ scenarios, activePresetId, onSelect }: 
           );
         })}
         <div
-          role="radio"
-          aria-checked={activePresetId === null}
+          aria-hidden="true"
           className={`rounded-md border px-3 py-2 text-left text-sm ${
             activePresetId === null
               ? "border-accent bg-accent/10 text-text-primary"
@@ -50,6 +48,11 @@ export default function ScenarioPicker({ scenarios, activePresetId, onSelect }: 
           </div>
         </div>
       </div>
+      {activePresetId === null && (
+        <p className="sr-only" role="status">
+          Custom configuration loaded.
+        </p>
+      )}
 
       {active && (
         <p className="mt-3 rounded-md border border-border bg-surface-sunken px-3 py-2 text-xs text-text-secondary">

@@ -1,12 +1,12 @@
 "use client";
 
 import { ReactNode, useEffect, useRef, useState } from "react";
-import { SimulationConfig, SimulationSnapshot } from "@/lib/simulation/types";
+import { RunStatus, SimulationConfig, SimulationSnapshot } from "@/lib/simulation/types";
 
 interface SystemDiagramProps {
   snapshot: SimulationSnapshot;
   config: SimulationConfig;
-  running: boolean;
+  status: RunStatus;
 }
 
 type FlowToken = { id: number; lane: "intake" | "outcome"; kind: "arrived" | "completed" | "failed" | "dropped" | "retried"; createdAt: number };
@@ -14,7 +14,9 @@ type FlowToken = { id: number; lane: "intake" | "outcome"; kind: "arrived" | "co
 const TOKEN_LIFETIME_MS = 900;
 const MAX_TOKENS = 18;
 
-export default function SystemDiagram({ snapshot, config, running }: SystemDiagramProps) {
+export default function SystemDiagram({ snapshot, config, status }: SystemDiagramProps) {
+  const running = status === "running";
+  const statusWord = status === "running" ? "Running" : status === "paused" ? "Paused" : "Idle";
   const [tokens, setTokens] = useState<FlowToken[]>([]);
   const nextTokenId = useRef(1);
   const lastSeenTime = useRef(-1);
@@ -60,7 +62,7 @@ export default function SystemDiagram({ snapshot, config, running }: SystemDiagr
   return (
     <div className="w-full">
       <p className="sr-only" role="status" aria-live="polite">
-        {running ? "Running. " : "Paused. "}
+        {statusWord}.{" "}
         {snapshot.metrics.queued} requests queued, {snapshot.metrics.inProgress} in progress,{" "}
         {snapshot.totals.completed} completed, {snapshot.totals.failed} failed,{" "}
         {snapshot.totals.dropped} dropped so far.

@@ -1,36 +1,219 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QueueLab
 
-## Getting Started
+**QueueLab** is an interactive distributed systems simulator: a small, visual
+system - Traffic → Load Balancer → Queue → Workers → Cache/Database - that you
+can tune in real time. Turn up traffic, drop worker capacity, slow down the
+database, or crank up the failure rate, and watch the queue, latency, and
+error metrics respond live.
 
-First, run the development server:
+It's a client-side showcase project: there's no backend, no login, no
+database, and no paid APIs. Everything - the simulation engine, the
+animation, the metrics - runs in your browser.
+
+**Live demo:** TODO - deploy to Vercel and link it here.
+
+## Why
+
+Queues, backpressure, retries, and caching are easy to describe in the
+abstract and hard to build intuition for without seeing them in motion. The
+goal here is a fast feedback loop: change a setting, watch the system
+respond, and see *why* it responded that way.
+
+## Getting started
+
+Requires Node.js 20.9+ and npm.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Other scripts:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build   # production build
+npm run start   # run the production build
+npm run lint    # ESLint
+npm test        # run the Vitest suite once
+npm run test:watch
+```
 
-## Learn More
+## How the simulation works
 
-To learn more about Next.js, take a look at the following resources:
+The simulation engine (`lib/simulation/`) is a **pure, deterministic,
+discrete-time** model, kept completely separate from React:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- It advances only when `step()` is called, always by the same fixed time
+  slice (`FIXED_DT = 0.1s`). There is no wall-clock dependence anywhere in the
+  engine - the UI's animation loop decides *how many* fixed steps to take per
+  frame (based on simulation speed and elapsed real time), but the steps
+  themselves, and therefore every outcome, are driven entirely by the
+  engine's own clock. Rendering is just a view of engine state, never a
+  driver of it.
+- Every source of randomness (arrivals, cache hit/miss, failure, processing
+  jitter) draws from a single seeded PRNG (`lib/simulation/random.ts`,
+  mulberry32), never `Math.random()`. The same seed plus the same sequence of
+  `step()` calls always produces an identical result - this is covered
+  directly by the test suite and is what makes shareable links meaningful.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### The model
 
-## Deploy on Vercel
+- **Traffic** arrives as a Poisson process at a configurable rate
+  (requests/second), optionally multiplied for a time-boxed window to model a
+  traffic spike.
+- **Load Balancer** is a visual waypoint only in v1 - there's a single shared
+  queue, not per-backend routing.
+- **Queue** is a single bounded FIFO shared by all workers. When it's full,
+  new arrivals (and retries) are dropped and counted separately from
+  failures.
+- **Workers** process one request at a time each, at a configurable rate. A
+  request's processing time is `base time x (cache hit factor | DB slowdown
+  factor) x jitter` - a simplified multiplicative model, not a real latency
+  distribution.
+- **Cache hit vs. miss** is decided independently per processing attempt,
+  at the configured hit rate. Hits take a fixed fraction of the base
+  processing time; misses take the full time, optionally multiplied further
+  for the "slow database" scenario.
+- **Failures and retries**: whether an attempt fails is also decided
+  independently per attempt, at the configured failure rate. A failed
+  request re-enters the same queue (subject to the same capacity limit) and
+  retries, up to the configured retry limit; exceeding the limit records a
+  final failure rather than retrying forever.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+These are deliberate simplifications, documented in code (`lib/simulation/types.ts`
+and `engine.ts`) - this is an educational model of *the shape* of these
+problems, not a simulation of any specific real system.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Metrics
+
+Requests received/completed/queued/in-progress/failed/dropped, throughput,
+and cache hit rate are exact counts or rates over a recent window. **Average
+and p95 latency are estimates** computed over a bounded rolling window of the
+most recently completed requests (200, by default) - the UI labels them as
+estimates and shows the sample size behind them, since a p95 over a small,
+recent sample can jump around and shouldn't be read as a precise figure.
+
+## Features
+
+- **5 preset scenarios** (steady traffic, traffic spike, slow database,
+  worker failure, retries amplify load), each with a short "what to watch
+  for" note.
+- **7 tunable controls**: incoming traffic, worker count, worker processing
+  rate, queue capacity, cache hit rate, failure rate, retry limit - plus run
+  controls (run/pause/resume/reset, simulation speed, a seed with a
+  repeatable-run toggle).
+- **Animated system diagram** (SVG + CSS, no canvas/WebGL) showing requests
+  flowing between components, per-worker busy/idle/offline state and
+  progress, and queue fill - responsive down to narrow screens, and
+  `prefers-reduced-motion`-aware.
+- **Live metrics panel** with the full metrics list above, plus two small
+  custom SVG charts (queue/activity, latency) with a hover crosshair and
+  tooltip. No charting library - the charts are small enough that a custom
+  SVG component kept dependencies minimal without giving up interactivity.
+- **Shareable runs**: the selected preset (or "custom") and all 7 controls,
+  plus seed and speed, are encodable as URL query params. "Copy simulation
+  link" builds one from the current state; loading a link validates and
+  clamps every value into its supported range and shows which configuration
+  was loaded. Transient run state (queue contents, in-flight requests,
+  elapsed time) is intentionally **not** encoded, since it can't be restored
+  reliably - a shared link always restores a fresh, idle run of the given
+  configuration.
+- **Light and dark themes**, both built to the same contrast/color
+  guidelines, switchable in the header (persisted to `localStorage`,
+  defaulting to the OS preference).
+
+## Project structure
+
+```
+app/
+  layout.tsx          Root layout, fonts, theme bootstrap script
+  page.tsx            The single page: hero, simulator, how-it-works, about, footer
+components/
+  Header.tsx           Nav, GitHub link, theme toggle, CTA
+  Simulator.tsx         Orchestrates engine lifecycle, the RAF step loop, URL state
+  SystemDiagram.tsx     Animated SVG/CSS system diagram
+  ControlsPanel.tsx     Sliders + run controls, wired to validated/clamped state
+  ScenarioPicker.tsx    Preset picker
+  MetricsPanel.tsx       Stat tiles + charts
+  MetricsChart.tsx       Small custom SVG line chart with hover tooltip
+  IntroPreview.tsx       Decorative, CSS-only preview animation for the hero section
+  ThemeToggle.tsx        Light/dark theme switch
+lib/
+  simulation/
+    engine.ts     The simulation engine (pure, deterministic, framework-free)
+    types.ts      Shared types + the documented simplifying assumptions
+    scenarios.ts  The 5 preset scenarios
+    random.ts     Seeded PRNG (mulberry32) + Poisson/uniform helpers
+    metrics.ts    Rolling latency window + throughput tracking
+    limits.ts     Min/max/step bounds for every control, shared by UI + URL parsing
+  url.ts          Shareable-run URL encode/decode/validate/clamp
+tests/
+  simulation/engine.test.ts   Vitest suite against the engine, no React involved
+```
+
+This follows standard Next.js App Router conventions, with one deviation:
+`app/`, `components/`, and `lib/` live at the repo root rather than under
+`src/`, matching the project layout requested for this build.
+
+## Testing
+
+```bash
+npm test
+```
+
+The suite (`tests/simulation/engine.test.ts`) runs entirely against the pure
+engine - no React, no DOM rendering of the app itself (jsdom is configured
+for future component tests, but isn't required by the current suite). It
+covers:
+
+- A fixed seed produces exactly repeatable results across independent runs.
+- Requests complete normally when worker capacity exceeds the arrival rate.
+- Queue depth grows when the arrival rate exceeds capacity.
+- Queue overflow increments the dropped count once the queue is full.
+- Cache hits complete faster than cache misses, on average.
+- Failures retry up to the configured limit, and exhausting retries records
+  a final failure rather than retrying forever.
+- `reset()` returns the engine to its exact initial state, byte-for-byte,
+  even after the config was changed mid-run.
+
+## Accessibility
+
+Semantic headings throughout, descriptive (non-placeholder-only) labels on
+every control, visible focus rings, keyboard-operable controls (native
+`<input type="range">`/`<input type="number">`/buttons - no custom
+keyboard-trap widgets), an `aria-live` summary of system state for screen
+reader users (who don't get the visual animation), and `prefers-reduced-motion`
+support that collapses all animation/transition durations app-wide.
+
+## Deploying to Vercel
+
+This is a standard Next.js app with no environment variables required, so
+deployment is the default Vercel flow:
+
+1. Push this repository to GitHub (already done, if you're reading this from
+   the repo).
+2. In the Vercel dashboard, "Add New Project" → import this repository →
+   accept the detected Next.js settings → Deploy.
+3. Update the "Live demo" link at the top of this README with the resulting
+   URL.
+
+Connecting the Vercel project itself needs your own Vercel account and isn't
+something this build includes.
+
+## Known limitations / follow-ups
+
+- Screenshots were captured and reviewed during development (dark and light
+  theme, idle and mid-run) but aren't checked into this repo; add a couple
+  under `docs/` and link them here if you'd like them in the README.
+- The "Load Balancer" node is a visual waypoint only - there's a single
+  shared queue rather than per-backend routing or load-balancing strategies.
+- Shareable links cover the preset and the 7 slider controls, seed, and
+  speed - not the scenario-only dynamic effects (traffic spike timing,
+  worker outage timing, DB slowdown), which are only ever set by selecting a
+  preset.
+
+## License
+
+MIT - see [LICENSE](./LICENSE).

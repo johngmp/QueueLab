@@ -216,7 +216,7 @@ function SimulatorInner() {
           <div className="relative rounded-lg border border-border bg-surface-raised p-4">
             <h3 className="text-sm font-semibold text-text-primary">System</h3>
             <p className="mb-3 text-xs text-text-muted">Traffic → Load Balancer → Queue → Workers → Cache/Database</p>
-            <SystemDiagram snapshot={snapshot} config={configForDiagram} running={status === "running"} />
+            <SystemDiagram snapshot={snapshot} config={configForDiagram} status={status} />
             {status === "idle" && snapshot.totals.received === 0 && (
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-surface-raised/85">
                 <p className="rounded-md border border-border bg-surface px-4 py-2 text-sm text-text-secondary">
