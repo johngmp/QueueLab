@@ -1,26 +1,194 @@
 @import "tailwindcss";
 
+/*
+ * QueueLab theme tokens.
+ * Light values are the default; dark values apply both when the OS prefers dark
+ * AND when the user has explicitly chosen dark via the in-page toggle (data-theme).
+ * An explicit data-theme always wins over the OS preference, in both directions.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  color-scheme: light;
+  --surface: #f9f9f7;
+  --surface-raised: #fcfcfb;
+  --surface-sunken: #f0efec;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --border: #e1e0d9;
+  --border-strong: #c3c2b7;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Categorical palette, fixed order: traffic / LB / queue / workers / cache-db */
+  --series-traffic: #2a78d6;
+  --series-lb: #eb6834;
+  --series-queue: #1baf7a;
+  --series-workers: #eda100;
+  --series-cache: #e87ba4;
+
+  /* Status palette - reserved, never reused for arbitrary series */
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #d03b3b;
+
+  --accent: #2a78d6;
+  --accent-ink: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --surface: #0d0d0d;
+    --surface-raised: #1a1a19;
+    --surface-sunken: #141413;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #898781;
+    --border: #2c2c2a;
+    --border-strong: #383835;
+
+    --series-traffic: #3987e5;
+    --series-lb: #d95926;
+    --series-queue: #199e70;
+    --series-workers: #c98500;
+    --series-cache: #d55181;
+
+    --status-good: #0ca30c;
+    --status-warning: #fab219;
+    --status-serious: #ec835a;
+    --status-critical: #e66767;
+
+    --accent: #3987e5;
+    --accent-ink: #ffffff;
   }
 }
 
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #0d0d0d;
+  --surface-raised: #1a1a19;
+  --surface-sunken: #141413;
+  --text-primary: #ffffff;
+  --text-secondary: #c3c2b7;
+  --text-muted: #898781;
+  --border: #2c2c2a;
+  --border-strong: #383835;
+
+  --series-traffic: #3987e5;
+  --series-lb: #d95926;
+  --series-queue: #199e70;
+  --series-workers: #c98500;
+  --series-cache: #d55181;
+
+  --status-good: #0ca30c;
+  --status-warning: #fab219;
+  --status-serious: #ec835a;
+  --status-critical: #e66767;
+
+  --accent: #3987e5;
+  --accent-ink: #ffffff;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-series-traffic: var(--series-traffic);
+  --color-series-lb: var(--series-lb);
+  --color-series-queue: var(--series-queue);
+  --color-series-workers: var(--series-workers);
+  --color-series-cache: var(--series-cache);
+
+  --color-status-good: var(--status-good);
+  --color-status-warning: var(--status-warning);
+  --color-status-serious: var(--status-serious);
+  --color-status-critical: var(--status-critical);
+
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* {
+  border-color: var(--border);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@keyframes queuelab-flow {
+  from {
+    opacity: 0;
+    transform: translate(-16px, -50%);
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(16px, -50%);
+  }
+}
+
+@keyframes queuelab-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(4px);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.05) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1) translateY(-6px);
+  }
+}
+
+@keyframes queuelab-intro-travel {
+  from {
+    left: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  to {
+    left: 96%;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

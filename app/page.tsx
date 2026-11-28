@@ -1,69 +1,138 @@
-import Image from "next/image";
+import Link from "next/link";
+import Header, { GITHUB_REPO_URL } from "@/components/Header";
+import Simulator from "@/components/Simulator";
+import IntroPreview from "@/components/IntroPreview";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      <Header />
+      <main id="top" className="flex-1">
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">
+                See what happens when your system gets busy.
+              </h1>
+              <p className="mt-4 max-w-xl text-text-secondary">
+                QueueLab is a small, interactive distributed system - traffic, a load balancer, a
+                queue, workers, and a cache in front of a database. Turn the dials and watch queues
+                build, latency rise, and failures cascade, live.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link
+                  href="/?preset=spike&autorun=1#simulator"
+                  className="inline-flex items-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:opacity-90"
+                >
+                  Try a traffic spike
+                </Link>
+                <a
+                  href="#simulator"
+                  className="inline-flex items-center rounded-md border border-border px-4 py-2 text-sm text-text-secondary hover:border-border-strong hover:text-text-primary"
+                >
+                  Explore the simulator
+                </a>
+              </div>
+            </div>
+            <IntroPreview />
+          </div>
+        </section>
+
+        <section id="simulator" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-10 sm:px-6">
+          <h2 className="text-2xl font-semibold text-text-primary">Simulator</h2>
+          <p className="mt-2 max-w-2xl text-sm text-text-secondary">
+            Pick a scenario or tune the controls yourself, then press Run. Everything here is
+            computed locally in your browser - nothing is sent anywhere.
+          </p>
+          <div className="mt-6">
+            <Simulator />
+          </div>
+        </section>
+
+        <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6">
+          <h2 className="text-2xl font-semibold text-text-primary">How it works</h2>
+          <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <HowItWorksCard
+              title="Queue"
+              color="var(--series-queue)"
+              body="Work that can't be processed right away waits in a queue until a worker is free. A bigger queue absorbs bursts, but makes requests wait longer."
+            />
+            <HowItWorksCard
+              title="Workers"
+              color="var(--series-workers)"
+              body="Workers process requests, one at a time each. More workers (or faster ones) mean more total capacity - but only up to the point where something else becomes the bottleneck."
+            />
+            <HowItWorksCard
+              title="Cache"
+              color="var(--series-cache)"
+              body="Some requests can be served quickly from cache, skipping the database entirely. A higher cache hit rate means lower average latency, for free."
+            />
+            <HowItWorksCard
+              title="Failures and retries"
+              color="var(--status-critical)"
+              body="Some requests fail. Failed requests can retry, up to a limit - which means a failure also creates more work for the system, not less."
+            />
+            <HowItWorksCard
+              title="Backpressure"
+              color="var(--status-serious)"
+              body="When the queue is full, it has to do something with new work: here, it's rejected and counted as dropped, rather than growing without bound."
+            />
+          </div>
+          <p className="mt-6 max-w-2xl rounded-md border border-border bg-surface-sunken px-4 py-3 text-sm text-text-secondary">
+            This is an educational, simplified model of a distributed system - not a simulation of
+            any specific real technology. See the README for the exact assumptions behind it.
+          </p>
+        </section>
+
+        <section id="about" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6">
+          <h2 className="text-2xl font-semibold text-text-primary">About</h2>
+          <p className="mt-4 max-w-2xl text-sm text-text-secondary">
+            QueueLab is an open-source showcase project built to make the cause-and-effect behind
+            distributed systems concepts - queues, backpressure, retries, caching - tangible and
+            interactive. The simulation runs entirely in your browser: there is no backend, no
+            login, and no data collected.
+          </p>
+          <p className="mt-3 max-w-2xl text-sm text-text-secondary">
+            Every run is driven by a deterministic engine: the same preset, settings, and seed
+            always produce the same result, which makes it possible to share an exact scenario
+            with a link.
+          </p>
+        </section>
+      </main>
+
+      <footer className="border-t border-border">
+        <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-text-secondary sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p>QueueLab - an interactive distributed systems simulator, for learning.</p>
+            <div className="flex items-center gap-4">
+              <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer" className="hover:text-text-primary">
+                GitHub
+              </a>
+              <a
+                href={`${GITHUB_REPO_URL}/issues/new`}
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-text-primary"
+              >
+                Report an issue
+              </a>
+            </div>
+          </div>
+          <p className="mt-4 text-xs text-text-muted">
+            Built with Next.js, React, and Tailwind CSS. Uses the Geist typeface via next/font.
+            Released under the MIT License.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </footer>
+    </>
+  );
+}
+
+function HowItWorksCard({ title, color, body }: { title: string; color: string; body: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-surface-raised p-4" style={{ borderLeftColor: color, borderLeftWidth: 3 }}>
+      <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
+      <p className="mt-1.5 text-sm text-text-secondary">{body}</p>
     </div>
   );
 }

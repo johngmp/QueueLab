@@ -16,6 +16,9 @@
  *   arrivals but real traffic is bursty in more complex ways.
  */
 
+/** UI-level run state. Not part of the engine itself - the engine has no notion of "paused". */
+export type RunStatus = "idle" | "running" | "paused";
+
 export type RequestStatus =
   | "queued"
   | "in_progress"
@@ -71,6 +74,18 @@ export interface SimulationConfig {
   trafficSpike: TrafficSpike | null;
   workerOutage: WorkerOutage | null;
 }
+
+/** The subset of SimulationConfig exposed as editable sliders in the controls panel. */
+export type BaseControls = Pick<
+  SimulationConfig,
+  | "arrivalRate"
+  | "workerCount"
+  | "workerRate"
+  | "queueCapacity"
+  | "cacheHitRate"
+  | "failureRate"
+  | "retryLimit"
+>;
 
 export const DEFAULT_CONFIG: SimulationConfig = {
   arrivalRate: 8,
