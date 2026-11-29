@@ -1,7 +1,53 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Header, { GITHUB_REPO_URL } from "@/components/Header";
 import Simulator from "@/components/Simulator";
 import HeroPreview from "@/components/HeroPreview";
+import { getScenario } from "@/lib/simulation/scenarios";
+import { decodeShareableState } from "@/lib/url";
+
+type SearchParamValue = string | string[] | undefined;
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, SearchParamValue>>;
+}): Promise<Metadata> {
+  const resolved = await searchParams;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(resolved)) {
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first !== undefined) params.set(key, first);
+  }
+
+  const query = params.toString();
+  const ogImageUrl = query ? `/api/og?${query}` : "/api/og";
+
+  const { state } = decodeShareableState(params);
+  const scenario = state.presetId ? getScenario(state.presetId) : undefined;
+  const title = scenario
+    ? `QueueLab — ${scenario.name}`
+    : "QueueLab — Interactive Distributed Systems Simulator";
+  const description = scenario
+    ? scenario.summary
+    : "See what happens when your system gets busy. Experiment with traffic, workers, caching and failures, and watch a small distributed system respond in real time.";
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [{ url: ogImageUrl, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImageUrl],
+    },
+  };
+}
 
 export default function Home() {
   return (
