@@ -133,22 +133,36 @@ recent sample can jump around and shouldn't be read as a precise figure.
 - **Light and dark themes**, both built to the same contrast/color
   guidelines, switchable in the header (persisted to `localStorage`,
   defaulting to the OS preference).
+- **Dynamic OG image**: `app/api/og/route.tsx` renders a per-scenario preview
+  image (diagram + queue fill + three key metrics) by decoding the same
+  shared-run URL params and actually running the engine forward to a
+  representative moment - so a link posted elsewhere shows real numbers for
+  that exact configuration, not a generic screenshot.
+- **Guided first-run tour**: on a visitor's first visit (or any time via "Take
+  the tour"), auto-plays the traffic-spike preset with captions synced to
+  actual simulation state transitions (queue fill, worker saturation, drops,
+  recovery) rather than fixed timers. Skippable, and only auto-plays once
+  (tracked in `localStorage`).
+- **Real-engine hero preview**: the hero section runs a small, slowed-down
+  instance of the same engine (not a CSS loop), paused off-screen and under
+  `prefers-reduced-motion`.
 
 ## Project structure
 
 ```
 app/
   layout.tsx          Root layout, fonts, theme bootstrap script
-  page.tsx            The single page: hero, simulator, how-it-works, about, footer
+  page.tsx            The single page: hero, simulator, how-it-works, about, footer; per-scenario metadata/OG wiring
+  api/og/route.tsx    Dynamic OG image for a shared scenario (next/og ImageResponse)
 components/
   Header.tsx           Nav, GitHub link, theme toggle, CTA
-  Simulator.tsx         Orchestrates engine lifecycle, the RAF step loop, URL state
+  Simulator.tsx         Orchestrates engine lifecycle, the RAF step loop, URL state, the guided tour
   SystemDiagram.tsx     Animated SVG/CSS system diagram
   ControlsPanel.tsx     Sliders + run controls, wired to validated/clamped state
   ScenarioPicker.tsx    Preset picker
   MetricsPanel.tsx       Stat tiles + charts
   MetricsChart.tsx       Small custom SVG line chart with hover tooltip
-  IntroPreview.tsx       Decorative, CSS-only preview animation for the hero section
+  HeroPreview.tsx        Real-engine miniature for the hero section (not decorative CSS)
   ThemeToggle.tsx        Light/dark theme switch
 lib/
   simulation/
@@ -159,8 +173,10 @@ lib/
     metrics.ts    Rolling latency window + throughput tracking
     limits.ts     Min/max/step bounds for every control, shared by UI + URL parsing
   url.ts          Shareable-run URL encode/decode/validate/clamp
+  tour.ts         Guided-tour stage/caption logic, derived from simulation state
 tests/
   simulation/engine.test.ts   Vitest suite against the engine, no React involved
+  tour.test.ts                Vitest suite against the tour stage/completion logic
 ```
 
 This follows standard Next.js App Router conventions, with one deviation:
@@ -173,10 +189,11 @@ This follows standard Next.js App Router conventions, with one deviation:
 npm test
 ```
 
-The suite (`tests/simulation/engine.test.ts`) runs entirely against the pure
-engine - no React, no DOM rendering of the app itself (jsdom is configured
-for future component tests, but isn't required by the current suite). It
-covers:
+The suite runs entirely against pure logic - no React, no DOM rendering of the
+app itself (jsdom is configured for future component tests, but isn't required
+by the current suite).
+
+`tests/simulation/engine.test.ts` covers the engine:
 
 - A fixed seed produces exactly repeatable results across independent runs.
 - Requests complete normally when worker capacity exceeds the arrival rate.
@@ -188,6 +205,11 @@ covers:
 - `reset()` returns the engine to its exact initial state, byte-for-byte,
   even after the config was changed mid-run.
 
+`tests/tour.test.ts` covers the guided-tour logic: stage progression starting
+below stage 0 before the spike window opens, never regressing once it's
+advanced, and completion only being reported after the spike window ends and
+the queue has drained.
+
 ## Accessibility
 
 Semantic headings throughout, descriptive (non-placeholder-only) labels on
@@ -195,7 +217,11 @@ every control, visible focus rings, keyboard-operable controls (native
 `<input type="range">`/`<input type="number">`/buttons - no custom
 keyboard-trap widgets), an `aria-live` summary of system state for screen
 reader users (who don't get the visual animation), and `prefers-reduced-motion`
-support that collapses all animation/transition durations app-wide.
+support that collapses all animation/transition durations app-wide. The guided
+tour is skippable with a visible control, never auto-plays more than once, and
+its captions are driven by state changes rather than motion. The hero preview
+shows a static representative frame instead of animating when reduced motion
+is requested.
 
 ## Deploying to Vercel
 
