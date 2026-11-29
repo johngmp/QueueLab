@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Header, { GITHUB_REPO_URL } from "@/components/Header";
 import Simulator from "@/components/Simulator";
-import IntroPreview from "@/components/IntroPreview";
+import HeroPreview from "@/components/HeroPreview";
 
 export default function Home() {
   return (
@@ -34,7 +34,7 @@ export default function Home() {
                 </a>
               </div>
             </div>
-            <IntroPreview />
+            <HeroPreview />
           </div>
         </section>
 

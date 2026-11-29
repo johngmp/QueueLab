@@ -165,23 +165,6 @@ body {
   }
 }
 
-@keyframes queuelab-intro-travel {
-  from {
-    left: 0%;
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  90% {
-    opacity: 1;
-  }
-  to {
-    left: 96%;
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
