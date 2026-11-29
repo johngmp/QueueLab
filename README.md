@@ -12,6 +12,16 @@ animation, the metrics - runs in your browser.
 
 **Live demo:** TODO - deploy to Vercel and link it here.
 
+## Demo
+
+The traffic-spike preset: a steady baseline, the queue backing up as the spike
+hits (requests start dropping once it's full), and recovery once the spike
+window ends.
+
+| Baseline | Spike peak (queue full, dropping) | Recovered |
+| --- | --- | --- |
+| ![Baseline: queue empty, steady traffic](docs/demo-1-baseline.png) | ![Spike peak: queue at 29/30, 31 dropped](docs/demo-2-spike-peak.png) | ![Recovered: queue back to 0/30](docs/demo-3-recovered.png) |
+
 ## Why
 
 Queues, backpressure, retries, and caching are easy to describe in the
@@ -204,9 +214,6 @@ something this build includes.
 
 ## Known limitations / follow-ups
 
-- Screenshots were captured and reviewed during development (dark and light
-  theme, idle and mid-run) but aren't checked into this repo; add a couple
-  under `docs/` and link them here if you'd like them in the README.
 - The "Load Balancer" node is a visual waypoint only - there's a single
   shared queue rather than per-backend routing or load-balancing strategies.
 - Shareable links cover the preset and the 7 slider controls, seed, and
